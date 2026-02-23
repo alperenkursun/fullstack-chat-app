@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Container, Flex, Paper, Text, TextInput, ActionIcon, ScrollArea, Avatar, Group } from '@mantine/core';
 import { io } from 'socket.io-client';
 
@@ -7,10 +7,16 @@ const socket = io("http://localhost:3001");
 function App() {
   const [messages, setMessages] = useState([]);
   const [currentMessage, setCurrentMessage] = useState("");
+  
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   useEffect(() => {
     socket.on("receive_message", (data) => {
-      setMessages((prevMessages) => [...prevMessages, data]);
+      setMessages((prev) => [...prev, data]);
     });
 
     return () => {
@@ -28,7 +34,7 @@ function App() {
       };
 
       socket.emit("send_message", messageData);
-      setMessages((prevMessages) => [...prevMessages, messageData]);
+      setMessages((prev) => [...prev, messageData]);
       setCurrentMessage("");
     }
   };
@@ -54,7 +60,7 @@ function App() {
               
               return (
                 <Flex key={msg.id} justify={isMe ? 'flex-end' : 'flex-start'} align="flex-end" gap="xs">
-                  {!isMe && <Avatar size="sm" radius="xl" color="gray">A</Avatar>}
+                  {!isMe && <Avatar size="sm" radius="xl" color="gray">K</Avatar>}
                   
                   <Paper 
                     p="sm" 
@@ -73,6 +79,7 @@ function App() {
                 </Flex>
               );
             })}
+            <div ref={messagesEndRef} />
           </Flex>
         </ScrollArea>
 
