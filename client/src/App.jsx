@@ -1,14 +1,38 @@
-import { Container, Flex, Paper, Text, TextInput, Button, ScrollArea, Avatar, Group } from '@mantine/core';
+import { useState, useEffect } from 'react';
+import { Container, Flex, Paper, Text, TextInput, ActionIcon, ScrollArea, Avatar, Group } from '@mantine/core';
+import { io } from 'socket.io-client';
 
-const dummyMessages = [
-  { id: 1, text: "Selam! Proje nasıl gidiyor?", sender: "other", time: "10:00" },
-  { id: 2, text: "Harika gidiyor, Mantine UI ile tasarımı yapıyorum şu an.", sender: "me", time: "10:02" },
-  { id: 3, text: "Çok iyi! Gerçek zamanlı kısmı ne zaman ekleyeceğiz?", sender: "other", time: "10:05" },
-  { id: 4, text: "Tasarım biter bitmez Socket.io bağlayacağız.", sender: "me", time: "10:06" },
-  { id: 5, text: "Süper, beklemedeyim! 🚀", sender: "other", time: "10:07" },
-];
+const socket = io("http://localhost:3001");
 
 function App() {
+  const [messages, setMessages] = useState([]);
+  const [currentMessage, setCurrentMessage] = useState("");
+
+  useEffect(() => {
+    socket.on("receive_message", (data) => {
+      setMessages((prevMessages) => [...prevMessages, data]);
+    });
+
+    return () => {
+      socket.off("receive_message");
+    };
+  }, []);
+
+  const sendMessage = () => {
+    if (currentMessage.trim() !== "") {
+      const messageData = {
+        id: Math.random().toString(36).substring(7),
+        text: currentMessage,
+        senderId: socket.id,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      socket.emit("send_message", messageData);
+      setMessages((prevMessages) => [...prevMessages, messageData]);
+      setCurrentMessage("");
+    }
+  };
+
   return (
     <Container size="sm" h="100vh" p="xs">
       <Paper shadow="xl" radius="md" h="100%" withBorder display="flex" style={{ flexDirection: 'column', overflow: 'hidden' }} bg="var(--mantine-color-dark-8)">
@@ -25,12 +49,12 @@ function App() {
 
         <ScrollArea flex={1} p="md">
           <Flex direction="column" gap="md">
-            {dummyMessages.map((msg) => {
-              const isMe = msg.sender === 'me';
+            {messages.map((msg) => {
+              const isMe = msg.senderId === socket.id; 
+              
               return (
                 <Flex key={msg.id} justify={isMe ? 'flex-end' : 'flex-start'} align="flex-end" gap="xs">
-                  
-                  {!isMe && <Avatar size="sm" radius="xl" color="gray">K</Avatar>}
+                  {!isMe && <Avatar size="sm" radius="xl" color="gray">A</Avatar>}
                   
                   <Paper 
                     p="sm" 
@@ -46,7 +70,6 @@ function App() {
                     <Text size="sm" style={{ wordBreak: 'break-word' }}>{msg.text}</Text>
                     <Text size="xs" c={isMe ? 'blue.1' : 'dark.2'} ta="right" mt={4}>{msg.time}</Text>
                   </Paper>
-                  
                 </Flex>
               );
             })}
@@ -61,10 +84,19 @@ function App() {
               radius="xl"
               size="md"
               variant="filled"
+              value={currentMessage}
+              onChange={(e) => setCurrentMessage(e.currentTarget.value)}
+              onKeyDown={(e) => { e.key === 'Enter' && sendMessage(); }}
             />
-            <Button radius="xl" size="md" color="blue">
-              Gönder
-            </Button>
+            <ActionIcon 
+              radius="xl" 
+              size="xl" 
+              color="blue" 
+              variant="filled"
+              onClick={sendMessage}
+            >
+              ➤
+            </ActionIcon>
           </Group>
         </Paper>
 

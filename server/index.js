@@ -19,7 +19,10 @@ const io = new Server(server, {
 io.on("connection", (socket) => {
   console.log(`🟢 Yeni bir kullanıcı bağlandı! ID: ${socket.id}`);
 
- 
+  socket.on("send_message", (data) => {
+    socket.broadcast.emit("receive_message", data);
+  });
+
   socket.on("disconnect", () => {
     console.log(`🔴 Kullanıcı ayrıldı. ID: ${socket.id}`);
   });
